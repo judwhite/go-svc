@@ -9,14 +9,19 @@ on:
 jobs:
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+        go-version: [ '1.26.x', '1.27.x' ]
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
 
     - name: setup go
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
-        go-version: 1.15
+        go-version: ${{ matrix.go-version }}
 
     - name: build
       run: go build -v ./...
@@ -25,20 +30,27 @@ jobs:
       run: go test -v -race -cpu 1,2,4 ./...
 
     - name: staticcheck
-      run: |
-        go get honnef.co/go/tools/cmd/staticcheck
-        staticcheck ./...
+      run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 
+    # format checks are OS independent; Windows checks out with CRLF line endings
     - name: gofmt
+      if: runner.os == 'Linux'
       run: |
-        gofmt -l -s -d .
+        out="$(gofmt -l -s .)"
+        if [ -n "$out" ]; then
+          gofmt -d -s .
+          exit 1
+        fi
 
     - name: goimports
+      if: runner.os == 'Linux'
       run: |
-        go get golang.org/x/tools/cmd/goimports
-        goimports -l -d .
+        out="$(go run golang.org/x/tools/cmd/goimports@latest -l .)"
+        if [ -n "$out" ]; then
+          echo "goimports needed on:"
+          echo "$out"
+          exit 1
+        fi
 
     - name: errcheck
-      run: |
-        go get github.com/kisielk/errcheck
-        errcheck -blank -asserts ./...
+      run: go run github.com/kisielk/errcheck@latest -blank -asserts ./...

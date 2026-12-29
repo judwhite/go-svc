@@ -21,7 +21,7 @@ Go Windows Service wrapper that plays nice with Linux. Windows tests [here](http
 ```nginx no-this-isnt-nginx-but-the-syntax-highlighting-works
 module awesomeProject
 
-go 1.15
+go 1.18
 
 require github.com/judwhite/go-svc v1.2.0
 ```
